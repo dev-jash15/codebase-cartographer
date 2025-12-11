@@ -1,0 +1,98 @@
+{
+  "nodes": [
+    {
+      "id": "process_payment",
+      "type": "custom",
+      "data": {
+        "label": "process_payment",
+        "summary": "Orchestrates user validation, card charging, and payment notification.",
+        "warning": "Critical financial operation; directly modifies user funds and company revenue.",
+        "code": "def process_payment():\n    validate_user()\n    charge_card()\n    send_email()"
+      },
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "validate_user",
+      "type": "custom",
+      "data": {
+        "label": "validate_user",
+        "summary": "Simulates database check for user validation.",
+        "warning": "Relied on for user authentication; current stub provides no actual validation.",
+        "code": "def validate_user():\n    print(\"Checking database...\")"
+      },
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "charge_card",
+      "type": "custom",
+      "data": {
+        "label": "charge_card",
+        "summary": "Simulates card charging by printing a confirmation message.",
+        "warning": "Critical payment processing and financial records rely on its proper implementation.",
+        "code": "def charge_card():\n    print(\"Charging...\")"
+      },
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "send_email",
+      "type": "custom",
+      "data": {
+        "label": "send_email",
+        "summary": "Simulates dispatching a receipt email.",
+        "warning": "Critical email delivery system is unimplemented; currently only prints.",
+        "code": "def send_email():\n    print(\"Sending receipt...\")"
+      },
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "process_payment-validate_user",
+      "source": "process_payment",
+      "target": "validate_user",
+      "animated": true
+    },
+    {
+      "id": "process_payment-charge_card",
+      "source": "process_payment",
+      "target": "charge_card",
+      "animated": true
+    },
+    {
+      "id": "process_payment-send_email",
+      "source": "process_payment",
+      "target": "send_email",
+      "animated": true
+    },
+    {
+      "id": "validate_user-print",
+      "source": "validate_user",
+      "target": "print",
+      "animated": true
+    },
+    {
+      "id": "charge_card-print",
+      "source": "charge_card",
+      "target": "print",
+      "animated": true
+    },
+    {
+      "id": "send_email-print",
+      "source": "send_email",
+      "target": "print",
+      "animated": true
+    }
+  ]
+}
