@@ -5,9 +5,9 @@ Codebase Cartographer is an AI-powered developer tool that instantly visualizes 
 
 ### 🚀 Why this exists?
 **The Problem**
-1. *Onboarding is painful*: Jumping into a new codebase takes days of reading widely scattered files.
-2. ***Spaghetti Code*** *is invisible*: It’s hard to see how a change in utils.js breaks payment.py until it’s too late.
-3. *Documentation rots*: READMEs are rarely updated, but the code never lies.
+1. ***Onboarding is painful:*** Jumping into a new codebase takes days of reading widely scattered files.
+2. ***Spaghetti Code is invisible:*** It’s hard to see how a change in utils.js breaks payment.py until it’s too late.
+3. ***Documentation rots:*** READMEs are rarely updated, but the code never lies.
 
 **The Solution**
 Codebase Cartographer acts as an **autonomous senior engineer**. It:
@@ -17,11 +17,11 @@ Codebase Cartographer acts as an **autonomous senior engineer**. It:
 4. **Warns** you about critical risks ("If you touch this, billing breaks").
 
 ### ✨ Features
-- ⚡ **Polyglot Support**: Works with Python, JavaScript, TypeScript, and Java out of the box.
-- 🤖 **AI-Powered**: Uses Google Gemini 2.5 Flash to summarize code logic in plain English.
-- 🛡️ **Risk Analysis**: Automatically flags "Critical" functions (e.g., payment processing, auth).
-- 🔌 **Zero-Config CLI**: No databases, no Docker. Just pip install and run.
-- 🕸️ **Interactive Graph**: Built with React Flow to visualize complex dependencies easily.
+- ⚡ **Polyglot Support:** Works with Python, JavaScript, TypeScript, and Java out of the box.
+- 🤖 **AI-Powered:** Uses Google Gemini 2.5 Flash to summarize code logic in plain English.
+- 🛡️ **Risk Analysis:** Automatically flags "Critical" functions (e.g., payment processing, auth).
+- 🔌 **Zero-Config CLI:** No databases, no Docker. Just pip install and run.
+- 🕸️ **Interactive Graph:** Built with React Flow to visualize complex dependencies easily.
 
 ### 🛠️ Installation
 **Prerequisites**
@@ -68,10 +68,10 @@ The tool will automatically:
 ### 🏗️ Architecture
 This is a Hybrid App that packages a modern React frontend inside a Python CLI.
 
-- Frontend: React, React Flow, Dagre (Auto-layout).
-- Backend: FastAPI, Uvicorn.
-- AI Engine: Google Gemini 1.5 Flash (via google-generativeai).
-- Parser: Custom "Unbreakable" Regex-based parser (No heavy dependencies like Tree-sitter).
+- **Frontend:** React, React Flow, Dagre (Auto-layout).
+- **Backend:** FastAPI, Uvicorn.
+- **AI Engine:** Google Gemini 2.5 Flash (via google-generativeai).
+- **Parser:** Custom "Unbreakable" Regex-based parser (No heavy dependencies like Tree-sitter).
 
 **Directory Structure**
 ```
