@@ -1,6 +1,8 @@
 # Codebase Cartographer 🗺️
 ### Stop reading code. Start seeing it.
 
+https://github.com/user-attachments/assets/3e5f20cd-1c81-4612-b14b-bd6ec914c117
+
 Codebase Cartographer is an AI-powered developer tool that instantly visualizes the structure of your project. It turns spaghetti code into an interactive map, explaining every function and warning you about critical dependencies using Google Gemini AI.
 
 ### 🚀 Why this exists?
