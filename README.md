@@ -89,3 +89,6 @@ This is a Hybrid App that packages a modern React frontend inside a Python CLI.
 3. Run `npm run dev` for frontend development.
 4. Run `python backend/cli.py` for backend testing.
 5. Submit a PR!
+
+### License
+MIT
