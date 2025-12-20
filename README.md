@@ -1,29 +1,27 @@
 # Codebase Cartographer 🗺️
-#### Stop reading code. Start seeing it.
+### Stop reading code. Start seeing it.
 
 Codebase Cartographer is an AI-powered developer tool that instantly visualizes the structure of your project. It turns spaghetti code into an interactive map, explaining every function and warning you about critical dependencies using Google Gemini AI.
 
 ### 🚀 Why this exists?
 **The Problem**
 1. *Onboarding is painful*: Jumping into a new codebase takes days of reading widely scattered files.
-
 2. ***Spaghetti Code*** *is invisible*: It’s hard to see how a change in utils.js breaks payment.py until it’s too late.
-
 3. *Documentation rots*: READMEs are rarely updated, but the code never lies.
 
 **The Solution**
-1. Codebase Cartographer acts as an autonomous senior engineer. It:
-2. Scans your local folder (Python, JS, TS, Java).
-3. Maps the functions and their relationships.
-4. Explains what every function does using AI.
-5. Warns you about critical risks ("If you touch this, billing breaks").
+Codebase Cartographer acts as an **autonomous senior engineer**. It:
+1. **Scans** your local folder (Python, JS, TS, Java).
+2. **Maps** the functions and their relationships.
+3. **Explains** what every function does using AI.
+4. **Warns** you about critical risks ("If you touch this, billing breaks").
 
 ### ✨ Features
-- ⚡ Polyglot Support: Works with Python, JavaScript, TypeScript, and Java out of the box.
-- 🤖 AI-Powered: Uses Google Gemini 2.5 Flash to summarize code logic in plain English.
-- 🛡️ Risk Analysis: Automatically flags "Critical" functions (e.g., payment processing, auth).
-- 🔌 Zero-Config CLI: No databases, no Docker. Just pip install and run.
-- 🕸️ Interactive Graph: Built with React Flow to visualize complex dependencies easily.
+- ⚡ **Polyglot Support**: Works with Python, JavaScript, TypeScript, and Java out of the box.
+- 🤖 **AI-Powered**: Uses Google Gemini 2.5 Flash to summarize code logic in plain English.
+- 🛡️ **Risk Analysis**: Automatically flags "Critical" functions (e.g., payment processing, auth).
+- 🔌 **Zero-Config CLI**: No databases, no Docker. Just pip install and run.
+- 🕸️ **Interactive Graph**: Built with React Flow to visualize complex dependencies easily.
 
 ### 🛠️ Installation
 **Prerequisites**
@@ -91,6 +89,3 @@ This is a Hybrid App that packages a modern React frontend inside a Python CLI.
 3. Run `npm run dev` for frontend development.
 4. Run `python backend/cli.py` for backend testing.
 5. Submit a PR!
-
-### 📜 License
-MIT License.
