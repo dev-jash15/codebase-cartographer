@@ -1,142 +1,187 @@
-import ast
-import json
 import os
+import json
+import re
+import time  # 👈 Added for sleep
 import google.generativeai as genai
 from dotenv import load_dotenv
 
-# 1. Load API Key
+# --- AI CONFIGURATION ---
 load_dotenv()
 api_key = os.getenv("GEMINI_API_KEY")
+if api_key:
+    genai.configure(api_key=api_key)
+    # Using flash because it's faster, but we must respect rate limits
+    model = genai.GenerativeModel('gemini-2.5-flash') 
+else:
+    model = None
 
-if not api_key:
-    print("❌ Error: GEMINI_API_KEY not found in .env file")
-    exit(1)
-
-# 2. Configure Gemini
-genai.configure(api_key=api_key)
-model = genai.GenerativeModel('gemini-2.5-flash')
-
-TARGET_FILE = "demo_target.py" 
-
-# --- NEW AI SUMMARIZATION FUNCTION (GEMINI VERSION) ---
-def summarize_code_with_ai(code_snippet, function_name):
-    """Calls Gemini to provide a one-sentence summary and a warning."""
-    
-    prompt = f"""
-    Analyze the following function from a codebase.
-    1. Provide a single, concise, professional summary (max 10 words) of what the function, '{function_name}', does.
-    2. Provide a single, concise warning (max 15 words) about the critical module or component that relies on this function or what the function modifies.
-
-    Code:
-    ---
-    {code_snippet}
-    ---
-
-    Format your response STRICTLY as a single line:
-    SUMMARY | WARNING
+def summarize_code_with_retry(code, name):
     """
+    Sends code to Gemini with a robust retry mechanism for Rate Limits (429).
+    """
+    if not model: return "AI not configured", "Check .env file"
     
-    try:
-        # Gemini call
-        response = model.generate_content(prompt)
-        
-        # Parse output
-        raw_output = response.text.strip()
-        
-        # Clean up if the model adds extra formatting like **bold**
-        raw_output = raw_output.replace("**", "")
-        
-        if "|" in raw_output:
-            summary, warning = raw_output.split("|", 1)
-            return summary.strip(), warning.strip()
-        else:
-            # Fallback if format is weird
-            return raw_output, "Check code manually"
+    max_retries = 3
+    base_delay = 5 # seconds
+    
+    for attempt in range(max_retries):
+        try:
+            # Truncate code to prevent huge payloads
+            prompt = f"""
+            Analyze this function '{name}'.
+            1. Write a 10-word summary.
+            2. Write a 1-sentence WARNING about what breaks if this fails.
+            Format: SUMMARY | WARNING
+            Code:
+            {code[:1500]}
+            """
             
-    except Exception as e:
-        print(f"Error calling Gemini for {function_name}: {e}")
-        return "AI Summary Failed", "No warning available"
+            response = model.generate_content(prompt)
+            text = response.text.strip().replace("**", "")
+            
+            if "|" in text:
+                return text.split("|", 1)
+            return text, "Check manually"
+            
+        except Exception as e:
+            error_msg = str(e)
+            
+            # Check for Rate Limit Error (429)
+            if "429" in error_msg:
+                wait_time = 30 # Default wait time for 429
+                print(f"   ⏳ Rate limit hit for {name}. Waiting {wait_time}s before retry...")
+                time.sleep(wait_time)
+                continue # Try again!
+            else:
+                # Actual error (not rate limit)
+                print(f"   ❌ Error analyzing {name}: {e}")
+                return "AI Error", "Could not analyze"
+                
+    return "AI Timeout", "Rate limit exceeded multiple times"
 
-# --- EXISTING CODE ANALYZER (unchanged logic) ---
-class CodeAnalyzer(ast.NodeVisitor):
-    def __init__(self, code_content):
-        self.nodes = []
-        self.edges = []
-        self.current_function = None
-        self.code_content = code_content
+# --- PARSERS (Same as before) ---
 
-    def visit_FunctionDef(self, node):
-        self.current_function = node.name
-        code_snippet = ast.get_source_segment(self.code_content, node)
+def parse_python_file(content):
+    lines = content.split('\n')
+    functions = []
+    current_func = None
+    func_indent = -1
+    captured_lines = []
+    def_pattern = re.compile(r'^\s*def\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\(')
+
+    for line in lines:
+        match = def_pattern.match(line)
+        if match:
+            if current_func:
+                functions.append({"name": current_func, "code": "\n".join(captured_lines)})
+            current_func = match.group(1)
+            captured_lines = [line]
+            func_indent = len(line) - len(line.lstrip())
+            continue
+
+        if current_func:
+            stripped = line.strip()
+            if not stripped:
+                captured_lines.append(line)
+                continue
+            current_indent = len(line) - len(line.lstrip())
+            if current_indent <= func_indent:
+                functions.append({"name": current_func, "code": "\n".join(captured_lines)})
+                current_func = None
+                captured_lines = []
+            else:
+                captured_lines.append(line)
+
+    if current_func:
+        functions.append({"name": current_func, "code": "\n".join(captured_lines)})
+    return functions
+
+def parse_c_style_file(content):
+    functions = []
+    lines = content.split('\n')
+    
+    patterns = [
+        re.compile(r'function\s+([a-zA-Z0-9_]+)\s*\('),
+        re.compile(r'(const|let|var)\s+([a-zA-Z0-9_]+)\s*=\s*(\(.*\)|[^=]*)\s*=>'),
+        re.compile(r'(public|private|protected|static|\s)\s+[\w<>[\]]+\s+([a-zA-Z0-9_]+)\s*\(')
+    ]
+    
+    for i, line in enumerate(lines):
+        for pat in patterns:
+            match = pat.search(line)
+            if match:
+                groups = match.groups()
+                name = groups[1] if len(groups) > 1 and groups[1] else groups[0]
+                
+                open_brackets = 0
+                code_snippet = []
+                found_brace = False
+                
+                for j in range(i, len(lines)):
+                    subline = lines[j]
+                    code_snippet.append(subline)
+                    if '{' in subline: found_brace = True
+                    open_brackets += subline.count('{')
+                    open_brackets -= subline.count('}')
+                    if found_brace and open_brackets == 0: break
+                    if len(code_snippet) > 300: break
+                
+                if found_brace:
+                    functions.append({"name": name, "code": "\n".join(code_snippet)})
+                break 
+    return functions
+
+# --- MAIN SCANNER ---
+
+def scan_project(root_folder):
+    all_nodes = []
+    IGNORE_DIRS = ['node_modules', 'venv', 'dist', '.git', '__pycache__', 'build', 'target']
+    
+    print(f"📂 Scanning folder: {root_folder}")
+    
+    for root, dirs, files in os.walk(root_folder):
+        dirs[:] = [d for d in dirs if d not in IGNORE_DIRS]
         
-        # 🟢 CALL GEMINI HERE
-        summary, warning = summarize_code_with_ai(code_snippet, node.name)
+        for file in files:
+            full_path = os.path.join(root, file)
+            funcs = []
+            
+            try:
+                if file.endswith(".py"):
+                    with open(full_path, "r", encoding="utf-8", errors="ignore") as f:
+                        funcs = parse_python_file(f.read())
+                elif file.endswith((".js", ".jsx", ".ts", ".tsx", ".java")):
+                    with open(full_path, "r", encoding="utf-8", errors="ignore") as f:
+                        funcs = parse_c_style_file(f.read())
 
-        self.nodes.append({
-            "id": node.name,
-            "type": "custom", 
-            "data": { 
-                "label": node.name,
-                "summary": summary,
-                "warning": warning,
-                "code": code_snippet 
-            },
-            "position": { "x": 0, "y": 0 }
-        })
-        
-        self.generic_visit(node)
-        self.current_function = None
+                for f in funcs:
+                    print(f"   🤖 Analyzing {file}::{f['name']}...")
+                    
+                    # 🟢 Use the new Retry Function
+                    summary, warning = summarize_code_with_retry(f['code'], f['name'])
 
-    def visit_Call(self, node):
-        if isinstance(node.func, ast.Name) and self.current_function:
-            called_func = node.func.id
-            self.edges.append({
-                "id": f"{self.current_function}-{called_func}",
-                "source": self.current_function,
-                "target": called_func,
-                "animated": True
-            })
-        self.generic_visit(node)
+                    node_id = f"{file}::{f['name']}"
+                    all_nodes.append({
+                        "id": node_id,
+                        "type": "custom",
+                        "data": {
+                            "label": f['name'],
+                            "summary": summary.strip(),
+                            "warning": warning.strip(),
+                            "code": f['code']
+                        },
+                        "position": { "x": 0, "y": 0 }
+                    })
+                    
+                    # 🟢 IMPORTANT: Slow down intentionally to stay under rate limits
+                    # 4 seconds = 15 requests per minute (safe for free tier)
+                    time.sleep(4) 
+                    
+            except Exception as e:
+                print(f"⚠️ Error parsing {file}: {e}")
 
-# --- EXECUTION BLOCK ---
+    print(f"✅ Found {len(all_nodes)} functions.")
+    return { "nodes": all_nodes, "edges": [] }
+
 if __name__ == "__main__":
-    # Create dummy file if needed
-    if not os.path.exists(TARGET_FILE):
-        with open(TARGET_FILE, "w") as f:
-            f.write("""
-def process_payment(amount):
-    validated = validate_user()
-    if validated:
-        charge_card(amount)
-        send_email(amount)
-
-def validate_user():
-    # Checks database for active session
-    return True 
-
-def charge_card(amount):
-    print(f"Charging ${amount}...")
-
-def send_email(amount):
-    print(f"Emailing receipt for ${amount}")
-""")
-
-    print(f"--- Analyzing {TARGET_FILE} with Gemini ---")
-    with open(TARGET_FILE, "r") as source:
-        code_content = source.read()
-        tree = ast.parse(code_content)
-        
-        analyzer = CodeAnalyzer(code_content) 
-        analyzer.visit(tree)
-        
-        output = { "nodes": analyzer.nodes, "edges": analyzer.edges }
-        
-        # Ensure the directory exists
-        output_dir = "../frontend/src"
-        if not os.path.exists(output_dir):
-            os.makedirs(output_dir)
-
-        output_path = os.path.join(output_dir, "graph_data.json")
-        with open(output_path, "w") as json_out:
-            json.dump(output, json_out, indent=2)
-            print(f"✅ Gemini Analysis Complete! Data saved to {output_path}")
+    scan_project(".")
