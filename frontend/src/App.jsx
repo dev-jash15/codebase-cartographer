@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react"; // 👈 Import useState
+import { useState, useCallback, useEffect } from "react"; // 👈 Import useState
 import ReactFlow, {
   Background,
   Controls,
@@ -10,7 +10,6 @@ import dagre from "dagre";
 
 import CodeNode from "./components/CodeNode/CodeNode";
 import Sidebar from "./components/SideBar/SideBar"; // 👈 Import the Sidebar
-import initialData from "./graph_data.json";
 
 const nodeTypes = { custom: CodeNode };
 
@@ -36,17 +35,24 @@ const getLayoutedElements = (nodes, edges) => {
   };
 };
 
-const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(
-  initialData.nodes,
-  initialData.edges
-);
-
 export default function App() {
-  const [nodes, , onNodesChange] = useNodesState(layoutedNodes);
-  const [edges, , onEdgesChange] = useEdgesState(layoutedEdges);
-
-  // 1. New State for the selected node
+  // Start with empty nodes/edges
+  const [nodes, setNodes, onNodesChange] = useNodesState([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState([]);
   const [selectedNode, setSelectedNode] = useState(null);
+
+  useEffect(() => {
+    fetch("/api/graph")
+      .then((res) => res.json())
+      .then((data) => {
+        // Calculate layout with Dagre
+        const { nodes: layoutedNodes, edges: layoutedEdges } =
+          getLayoutedElements(data.nodes || [], data.edges || []);
+        setNodes(layoutedNodes);
+        setEdges(layoutedEdges);
+      })
+      .catch((err) => console.error("Failed to fetch graph:", err));
+  }, []);
 
   // 2. Handler for when a node is clicked
   const onNodeClick = useCallback((event, node) => {
